@@ -19,7 +19,7 @@ public class OrderResponseDTO {
 
   private OrderStatus status;
 
-  private BigDecimal totalPrice;
+  private BigDecimal totalAmount;
 
   private CustomerResponseDTO customer;
 
@@ -27,5 +27,5 @@ public class OrderResponseDTO {
 
   private Instant createdAt;
 
-  private Instant updateAt;
+  private Instant updatedAt;
 }

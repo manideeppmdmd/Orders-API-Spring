@@ -41,7 +41,7 @@ public class OrderController {
   ) {
     OrderResponseDTO order = this.orderService.getOrderByID(id);
 
-    return ResponseEntity.status(HttpStatus.CREATED).body(
+    return ResponseEntity.status(HttpStatus.OK).body(
       ApiResponse.success(order)
     );
   }
@@ -55,7 +55,7 @@ public class OrderController {
       OrderStatus.PAID
     );
 
-    return ResponseEntity.status(HttpStatus.ACCEPTED).body(
+    return ResponseEntity.status(HttpStatus.OK).body(
       ApiResponse.success(order)
     );
   }
@@ -69,7 +69,7 @@ public class OrderController {
       OrderStatus.CANCELLED
     );
 
-    return ResponseEntity.status(HttpStatus.ACCEPTED).body(
+    return ResponseEntity.status(HttpStatus.OK).body(
       ApiResponse.success(order)
     );
   }

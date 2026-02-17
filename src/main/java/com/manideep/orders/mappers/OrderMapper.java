@@ -9,11 +9,11 @@ public class OrderMapper {
     return OrderResponseDTO.builder()
       .id(entity.getId())
       .status(entity.getStatus())
-      .totalPrice(entity.getTotalAmount())
+      .totalAmount(entity.getTotalAmount())
       .customer(CustomerMapper.toDTO(entity.getCustomer()))
       .items(entity.getItems().stream().map(OrderItemMapper::toDTO).toList())
       .createdAt(entity.getCreatedAt())
-      .updateAt(entity.getUpdatedAt())
+      .updatedAt(entity.getUpdatedAt())
       .build();
   }
 }

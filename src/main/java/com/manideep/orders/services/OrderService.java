@@ -83,7 +83,9 @@ public class OrderService implements IOrderService {
 
   @Override
   public OrderResponseDTO getOrderByID(Long id) {
-    Order order = this.orderRepository.findById(id).orElseThrow(() ->
+    Order order = this.orderRepository.findByIdWithCustomerAndItems(
+      id
+    ).orElseThrow(() ->
       new OrderNotFoundExceptions("No order found with Id:" + id)
     );
 
@@ -103,7 +105,9 @@ public class OrderService implements IOrderService {
       case CANCELLED -> throw new InvalidOrderStateTransitionException(
         "Already cancelled!"
       );
-      case CREATED -> System.out.println("");
+      case CREATED -> throw new InvalidOrderStateTransitionException(
+        "Invalid status update!"
+      );
     }
 
     order.setStatus(status);

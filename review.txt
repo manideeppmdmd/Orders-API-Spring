@@ -1,0 +1,124 @@
+Nice — I opened and reviewed your orders-api.zip (controllers, services, entities, DTOs, mappers, exception handler, config). You’re very close. Below is a clean “code review” with the biggest correctness issues first, then improvements.
+
+⸻
+
+✅ What you did well
+	•	Bidirectional relationship setup in createOrder():
+	•	items.forEach(item -> item.setOrder(order)); ✅ (this is essential)
+	•	@Transactional on create ✅
+	•	Total computed server-side using BigDecimal ✅ (great — no trusting client totals)
+	•	Email unique constraint and a friendly DataIntegrityViolationException handler ✅
+	•	Global validation handling (MethodArgumentNotValidException) ✅
+
+⸻
+
+❗ Must-fix issues (these will cause wrong behavior)
+
+1) GET /api/orders/{id} returns 201 CREATED (wrong)
+
+In OrderController.getOrderWithId() you return:
+
+return ResponseEntity.status(HttpStatus.CREATED)...
+
+✅ Fix: return 200 OK
+
+return ResponseEntity.ok(ApiResponse.success(order));
+
+2) pay and cancel return 202 ACCEPTED (should be 200)
+
+You used HttpStatus.ACCEPTED. That’s usually for async processing. Here you update instantly.
+
+✅ Fix:
+
+return ResponseEntity.ok(ApiResponse.success(order));
+
+
+3) Lazy-loading risk / N+1 risk in getOrderByID
+
+OrderService.getOrderByID() is not transactional, and your mapper touches:
+	•	entity.getCustomer() (LAZY)
+	•	entity.getItems() (LAZY)
+
+This can:
+	•	work “sometimes” because Open-In-View might be enabled
+	•	break with LazyInitializationException in production settings
+	•	cause extra queries (N+1-ish patterns)
+
+✅ Best practice fix (recommended): fetch everything in one query
+
+OrderRepository
+
+@Query("""
+  select o from Order o
+  join fetch o.customer
+  left join fetch o.items
+  where o.id = :id
+""")
+Optional<Order> findByIdWithCustomerAndItems(@Param("id") Long id);
+
+OrderService
+
+Order order = orderRepository.findByIdWithCustomerAndItems(id)
+  .orElseThrow(...);
+
+
+⚠️ Validation improvements (prevents bad requests from passing)
+
+4) CreateOrderItemDTO allows nulls and 0 values
+
+Right now:
+@Positive private Integer quantity;
+@Positive private BigDecimal unitPrice;
+
+	•	@Positive does not enforce non-null
+	•	quantity or unitPrice could be null and still pass validation
+
+✅ Fix:
+@NotNull @Min(1)
+private Integer quantity;
+
+@NotNull @DecimalMin(value = "0.01")
+private BigDecimal unitPrice;
+
+
+🧠 Business rule tightening (small, but important)
+
+6) updateStatus() should reject weird calls
+
+Your controller only calls it with PAID/CANCELLED — good.
+But updateStatus(id, CREATED) would be accepted right now.
+
+✅ Add a guard:
+if (status == OrderStatus.CREATED) {
+  throw new InvalidOrderStateTransitionException("Invalid status update");
+}
+
+Also, consider making two explicit methods:
+	•	payOrder(id)
+	•	cancelOrder(id)
+so the service controls allowed transitions (cleaner).
+
+
+⚠️ Entity Lombok issue (can bite you later)
+
+7) Avoid @Data on JPA entities
+
+@Data generates toString(), equals(), hashCode() including relationships → this can:
+	•	trigger lazy loads
+	•	cause recursion loops (Order -> items -> order -> ...)
+	•	hurt performance
+
+✅ Better:
+	•	Use @Getter @Setter
+	•	Add @ToString.Exclude / @EqualsAndHashCode.Exclude on relations if you keep Lombok
+
+@Getter @Setter
+public class Order extends BaseEntity {
+  @ToString.Exclude
+  @EqualsAndHashCode.Exclude
+  private Customer customer;
+
+  @ToString.Exclude
+  @EqualsAndHashCode.Exclude
+  private List<OrderItem> items;
+}
