@@ -26,9 +26,7 @@ public class OrderItem extends BaseEntity {
   @Column(nullable = false)
   private String productName;
 
-  @Positive
   private Integer quantity;
 
-  @Positive
-  private BigDecimal UnitPrice;
+  private BigDecimal unitPrice;
 }
